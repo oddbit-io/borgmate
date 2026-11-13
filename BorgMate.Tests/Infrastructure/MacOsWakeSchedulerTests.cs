@@ -4,13 +4,16 @@ namespace BorgMate.Tests.Infrastructure;
 
 public class MacOsWakeSchedulerTests
 {
+    private const string RootTempTemplate = "/tmp/borgmate.XXXXXX";
+
     [Fact]
     public void BuildInstallCommand_InstallsOnlyFilesRootWroteItself()
     {
         var command = MacOsWakeScheduler.BuildInstallCommand("alice", ["#!/bin/sh"]);
 
-        Assert.DoesNotContain(Path.GetTempPath().TrimEnd('/', '\\'), command);
-        Assert.Contains("t=$(/usr/bin/mktemp -d /tmp/borgmate.XXXXXX)", command);
+        // The user's temp folder is /tmp on Linux, so root's own mktemp template is excluded first.
+        Assert.DoesNotContain(Path.GetTempPath().TrimEnd('/', '\\'), command.Replace(RootTempTemplate, ""));
+        Assert.Contains($"t=$(/usr/bin/mktemp -d {RootTempTemplate})", command);
         Assert.Contains("/usr/sbin/visudo -c -q -f \"$t/sudoers\"", command);
         Assert.Contains("/usr/bin/install -o root -g wheel -m 0440 \"$t/sudoers\" /etc/sudoers.d/borgmate", command);
         Assert.Contains("'alice ALL=(root) NOPASSWD: /Library/PrivilegedHelperTools/borgmate-pmset'", command);
