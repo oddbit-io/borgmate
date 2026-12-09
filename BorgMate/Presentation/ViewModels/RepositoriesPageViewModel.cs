@@ -299,7 +299,7 @@ public partial class RepositoriesPageViewModel : ViewModelBase
         }
 
         if (newRepo.LoadedArchives is { } archives)
-            Archives.ReplaceWith(archives);
+            Archives.ReplaceWith(SortArchives(archives));
         else if (IsActive && !newRepo.IsBusy && !newRepo.HasError && _settings.AutoLoadArchives)
             ListArchivesCommand.ExecuteAsync(null);
 
@@ -754,7 +754,7 @@ public partial class RepositoriesPageViewModel : ViewModelBase
                 var archives = result.AsT0.Archives.ToList();
                 repo.LoadedArchives = archives;
                 if (SelectedRepository == repo)
-                    Archives.ReplaceWith(archives);
+                    Archives.ReplaceWith(SortArchives(archives));
             }
             else if (SelectedRepository == repo && result.AsT1 is not OperationError.Cancelled)
             {
@@ -804,20 +804,25 @@ public partial class RepositoriesPageViewModel : ViewModelBase
     private void ApplySort()
     {
         var selected = SelectedArchive;
-        var sorted = _sortField == SortField.Name
-            ? _sortAscending
-                ? Archives.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
-                : Archives.OrderByDescending(a => a.Name, StringComparer.OrdinalIgnoreCase)
-            : _sortAscending
-                ? Archives.OrderBy(a => a.Date)
-                : Archives.OrderByDescending(a => a.Date);
-
-        Archives.ReplaceWith(sorted.ToList());
+        Archives.ReplaceWith(SortArchives(Archives));
         SelectedArchive = selected;
 
         var arrow = _sortAscending ? " ▲" : " ▼";
         NameSortIndicator = _sortField == SortField.Name ? arrow : "";
         DateSortIndicator = _sortField == SortField.Date ? arrow : "";
+    }
+
+    private List<BorgArchive> SortArchives(IEnumerable<BorgArchive> archives)
+    {
+        var sorted = _sortField == SortField.Name
+            ? _sortAscending
+                ? archives.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+                : archives.OrderByDescending(a => a.Name, StringComparer.OrdinalIgnoreCase)
+            : _sortAscending
+                ? archives.OrderBy(a => a.Date)
+                : archives.OrderByDescending(a => a.Date);
+
+        return sorted.ToList();
     }
 
     // === Archive detail ===

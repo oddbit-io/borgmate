@@ -5,9 +5,11 @@ using BorgMate.Persistence.Configuration;
 using BorgMate.Presentation.Dialogs;
 using BorgMate.Runtime.Jobs;
 using BorgMate.Runtime.Operations;
+using BorgMate.Runtime.Orchestration;
 using BorgMate.Runtime.Security;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using OneOf;
 using BorgArchive = BorgMate.Domain.Archives.BorgArchive;
 using BorgJob = BorgMate.Runtime.Jobs.BorgJob;
 using RepositoriesPageViewModel = BorgMate.Presentation.ViewModels.RepositoriesPageViewModel;
@@ -515,6 +517,26 @@ public class RepositoriesPageViewModelTests : IDisposable
 
         vm.SortByDateCommand.Execute(null);
         Assert.Equal("new", vm.Archives[0].Name);
+        Assert.Contains("▼", vm.DateSortIndicator);
+    }
+
+    [Fact]
+    public async Task ListArchives_ShowsLoadedArchivesInActiveSortOrder()
+    {
+        var older = new BorgArchive("old", DateTime.Now.AddDays(-1));
+        var newer = new BorgArchive("new", DateTime.Now);
+        _archiveOperations.ListArchivesAsync(Arg.Any<ArchiveListOperationOptions>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<OneOf<ArchiveListResult, OperationError>>(
+                new ArchiveListResult([older, newer])));
+        var vm = CreateVm();
+        var repo = new RepositoryViewModel { Name = "test", Path = "/test" };
+        vm.Repositories.Add(repo);
+        vm.SelectedRepository = repo;
+
+        await vm.ListArchivesCommand.ExecuteAsync(null);
+
+        // Default sort is date descending.
+        Assert.Equal(["new", "old"], vm.Archives.Select(a => a.Name));
         Assert.Contains("▼", vm.DateSortIndicator);
     }
 
