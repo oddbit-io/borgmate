@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using BorgMate.Infrastructure.Platform;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -36,5 +37,57 @@ public class DirectorySizeCalculatorTests
         {
             root.Delete(true);
         }
+    }
+
+    [Fact]
+    public void Calculate_DirectoryLinkToAncestor_CountsEachFileOnce()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(root.FullName, "data.bin"), "1234");
+            var link = Path.Combine(root.CreateSubdirectory("sub").FullName, "loop");
+            CreateDirectoryLink(link, root.FullName);
+            try
+            {
+                var calculator = new DirectorySizeCalculator(
+                    Substitute.For<ILogger<DirectorySizeCalculator>>());
+
+                var (totalSize, fileCount) = calculator.Calculate([root.FullName], [], CancellationToken.None);
+
+                Assert.Equal(4, totalSize);
+                Assert.Equal(1, fileCount);
+            }
+            finally
+            {
+                // A recursive delete reports a junction as inaccessible on Windows.
+                Directory.Delete(link);
+            }
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    /// <summary>Creates a junction on Windows, where a symbolic link needs a privilege, and a symbolic link elsewhere.</summary>
+    private static void CreateDirectoryLink(string linkPath, string targetPath)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(linkPath, targetPath);
+            return;
+        }
+
+        using var process = Process.Start(new ProcessStartInfo("cmd.exe")
+        {
+            ArgumentList = { "/c", "mklink", "/J", linkPath, targetPath },
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        Assert.NotNull(process);
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
     }
 }

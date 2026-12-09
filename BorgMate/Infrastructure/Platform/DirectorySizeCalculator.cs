@@ -34,22 +34,22 @@ public class DirectorySizeCalculator(ILogger<DirectorySizeCalculator> logger)
                 if (ct.IsCancellationRequested) break;
                 try
                 {
-                    foreach (var entry in Directory.EnumerateFileSystemEntries(currentDirectory))
+                    foreach (var entry in new DirectoryInfo(currentDirectory).EnumerateFileSystemInfos())
                     {
                         if (ct.IsCancellationRequested) break;
                         try
                         {
-                            if (IsExcluded(entry, exclusions)) continue;
+                            if (IsExcluded(entry.FullName, exclusions)) continue;
 
-                            if (Directory.Exists(entry))
+                            if (entry is FileInfo file)
+                            {
+                                totalSize += file.Length;
+                                fileCount++;
+                            }
+                            else if (!IsDirectoryLink(entry))
                             {
                                 dirCount++;
-                                pending.Push(entry);
-                            }
-                            else
-                            {
-                                totalSize += new FileInfo(entry).Length;
-                                fileCount++;
+                                pending.Push(entry.FullName);
                             }
 
                             var now = Environment.TickCount64;
@@ -61,7 +61,7 @@ public class DirectorySizeCalculator(ILogger<DirectorySizeCalculator> logger)
                         }
                         catch (Exception ex)
                         {
-                            logger.LogDebug(ex, "Cannot access: {Entry}", entry);
+                            logger.LogDebug(ex, "Cannot access: {Entry}", entry.FullName);
                         }
                     }
                 }
@@ -74,6 +74,15 @@ public class DirectorySizeCalculator(ILogger<DirectorySizeCalculator> logger)
 
         onProgress?.Invoke(dirCount, fileCount, totalSize);
         return (totalSize, fileCount);
+    }
+
+    /// <summary>
+    ///     True for a symbolic link or junction to a directory. Borg archives such a link as a link entry.
+    /// </summary>
+    private static bool IsDirectoryLink(FileSystemInfo directory)
+    {
+        // Cloud placeholder folders are reparse points with a null link target.
+        return directory.Attributes.HasFlag(FileAttributes.ReparsePoint) && directory.LinkTarget is not null;
     }
 
     private static bool IsExcluded(string path, IEnumerable<string> excludedPaths)
