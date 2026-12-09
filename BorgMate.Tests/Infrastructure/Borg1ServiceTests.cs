@@ -487,6 +487,26 @@ public class Borg1ServiceTests
         Assert.Equal(["delete", "--", "/repo::backup-{{now}}"], svc.LastArgv);
     }
 
+    [Fact]
+    public async Task CreateBackupAsync_ArchiveNameWithBraces_StaysLiteralForPlaceholderExpansion()
+    {
+        var svc = CreateService();
+
+        await svc.CreateBackupAsync(LocalRepo(), "{hostname}-2026", ["/data"]);
+
+        Assert.Equal(["--", "/repo::{{hostname}}-2026", "/data"], svc.LastArgv!.TakeLast(3));
+    }
+
+    [Fact]
+    public async Task DiffArchivesAsync_ArchiveNamesWithBraces_StayLiteralForPlaceholderExpansion()
+    {
+        var svc = CreateService();
+
+        await svc.DiffArchivesAsync(LocalRepo(), "backup-{a}", "backup-{b}");
+
+        Assert.Equal(["diff", "--", "/repo::backup-{{a}}", "backup-{{b}}"], svc.LastArgv);
+    }
+
     /// <summary>
     /// Test subclass that captures RunCommandAsync arguments instead of executing processes.
     /// </summary>

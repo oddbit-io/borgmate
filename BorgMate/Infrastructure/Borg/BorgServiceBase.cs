@@ -348,19 +348,20 @@ public abstract class BorgServiceBase : IBorgService
             : P(repo.Path);
     }
 
-    /// <summary>Borg 1.x <c>REPO::ARCHIVE</c> argument as a single argv element.</summary>
+    /// <summary>
+    ///     Borg 1.x <c>REPO::ARCHIVE</c> argument as a single argv element that names the archive literally.
+    /// </summary>
     protected string ArchiveLocation(BorgRepository repo, string archiveName)
     {
-        return $"{Location(repo)}::{archiveName}";
+        return $"{Location(repo)}::{LiteralArchiveName(archiveName)}";
     }
 
     /// <summary>
-    ///     Addresses an archive by the exact name borg reported. Borg 1 expands <c>{placeholders}</c> in
-    ///     <c>REPO::ARCHIVE</c>, so braces in such a name are doubled to keep them literal.
+    ///     Borg 1 expands <c>{placeholders}</c> in archive name arguments. Doubled braces keep the name literal.
     /// </summary>
-    protected string ExistingArchiveLocation(BorgRepository repo, string archiveName)
+    protected static string LiteralArchiveName(string archiveName)
     {
-        return ArchiveLocation(repo, archiveName.Replace("{", "{{").Replace("}", "}}"));
+        return archiveName.Replace("{", "{{").Replace("}", "}}");
     }
 
     private static SmbLocation ParseSmbLocation(BorgRepository repo)
