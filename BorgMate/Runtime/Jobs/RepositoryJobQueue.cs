@@ -67,14 +67,6 @@ internal sealed class RepositoryJobQueue : IDisposable
         _channel.Writer.TryWrite(job);
     }
 
-    public bool CancelQueries(Func<BorgJob, bool> match)
-    {
-        var cancelled = false;
-        // The facade passes a predicate that filters by repoPath + kind + status
-        // since the facade owns the Jobs collection.
-        return cancelled;
-    }
-
     public bool ConsumeQueryInvalidated()
     {
         return Interlocked.Exchange(ref _queryInvalidated, 0) != 0;

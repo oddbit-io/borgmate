@@ -179,7 +179,7 @@ public partial class AppSettingsViewModel : ViewModelBase, ISaveable
             };
     }
 
-    public void Reload()
+    private void Reload()
     {
         SelectedTheme = _settings.Theme;
         SelectedLanguage = Strings.CodeToDisplay(_settings.Language);
