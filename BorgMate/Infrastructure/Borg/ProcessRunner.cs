@@ -88,6 +88,10 @@ public static class ProcessRunner
         Action<string>? onStdoutLine,
         Action<Process>? onKill)
     {
+        // Process.Start reports a missing working directory with the same exception as a missing binary.
+        if (psi.WorkingDirectory.Length > 0 && !Directory.Exists(psi.WorkingDirectory))
+            return new BorgResult(-1, "", $"Working directory '{psi.WorkingDirectory}' is missing.");
+
         try
         {
             psi.FileName = ExecutableResolver.Resolve(psi.FileName);

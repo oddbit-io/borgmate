@@ -115,4 +115,17 @@ public class ProcessRunnerTests
         Assert.Equal(FailedStartExitCode, result.ExitCode);
         Assert.False(result.WasCancelled);
     }
+
+    [SkippableFact]
+    public async Task RunAsync_MissingWorkingDirectory_NamesTheDirectoryAndLeavesTheProgramOut()
+    {
+        var bash = RequireBash();
+        var missingDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+
+        var result = await ProcessRunner.RunAsync(bash, ["-c", "true"], null, missingDirectory, null);
+
+        Assert.Equal(FailedStartExitCode, result.ExitCode);
+        Assert.Contains(missingDirectory, result.StandardError);
+        Assert.DoesNotContain(bash, result.StandardError);
+    }
 }
