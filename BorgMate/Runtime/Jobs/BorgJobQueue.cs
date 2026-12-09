@@ -12,9 +12,8 @@ using Microsoft.Extensions.Logging;
 namespace BorgMate.Runtime.Jobs;
 
 /// <summary>
-///     Facade over per-repo job queues. Jobs for different repos run in parallel;
-///     jobs for the same repo run sequentially. Public API is unchanged from the
-///     single-queue version — consumers inject BorgJobQueue as before.
+///     Facade over per-repo job queues. Jobs for different repos run in parallel.
+///     Jobs for the same repo run sequentially.
 /// </summary>
 public class BorgJobQueue : IJobController, IDisposable
 {
