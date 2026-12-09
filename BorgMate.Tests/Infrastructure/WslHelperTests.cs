@@ -59,6 +59,7 @@ public class WslHelperTests
     [InlineData(@"D:\backup\repo", "/mnt/d/backup/repo")]
     [InlineData(@"C:/Users/foo", "/mnt/c/Users/foo")]
     [InlineData(@"c:\data", "/mnt/c/data")]
+    [InlineData(@"C:\Users\foo\mail@example.com", "/mnt/c/Users/foo/mail@example.com")]
     public void ToWslPath_ConvertsDriveLetter(string input, string expected)
     {
         Assert.Equal(expected, WslHelper.ToWslPath(input));

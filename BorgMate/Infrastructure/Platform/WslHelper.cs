@@ -137,9 +137,7 @@ public partial class WslHelper
         if (string.IsNullOrWhiteSpace(windowsPath))
             return windowsPath;
 
-        if (windowsPath.StartsWith('/') || windowsPath.Contains('@'))
-            return windowsPath;
-
+        // A drive path is recognized first: its folder and file names may contain '@'.
         var match = DriveLetterRegex().Match(windowsPath);
         if (match.Success)
         {
@@ -147,6 +145,9 @@ public partial class WslHelper
             var rest = match.Groups[2].Value.Replace('\\', '/');
             return $"/mnt/{drive}/{rest}";
         }
+
+        if (windowsPath.StartsWith('/') || windowsPath.Contains('@'))
+            return windowsPath;
 
         return windowsPath.Replace('\\', '/');
     }
