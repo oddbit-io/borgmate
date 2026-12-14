@@ -88,18 +88,22 @@ public class NetworkShareMounterTests
 
     // --- Linux: gvfs mountpoint convention ---
 
-    [Fact]
+    [SkippableFact]
     public void BuildGvfsMountPath_UsesRuntimeDirectoryAndLowercasesHostAndShare()
     {
+        if (OperatingSystem.IsWindows())
+            throw new SkipException("Linux paths only.");
         var path = LinuxNetworkShareMounter.BuildGvfsMountPath(
             "/tmp/isolated-runtime", "NAS.Local", "Backups");
 
         Assert.Equal("/tmp/isolated-runtime/gvfs/smb-share:server=nas.local,share=backups", path);
     }
 
-    [Fact]
+    [SkippableFact]
     public void TryFindGvfsMountPath_FindsEntryUnderRuntimeDirectory()
     {
+        if (OperatingSystem.IsWindows())
+            throw new SkipException("Linux paths only.");
         var runtimeDirectory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         var mountPoint = Path.Combine(runtimeDirectory, "gvfs", "smb-share:server=nas,share=backups,user=bob");
         Directory.CreateDirectory(mountPoint);
