@@ -25,7 +25,8 @@ public class DirectorySizeCalculator(ILogger<DirectorySizeCalculator> logger)
         foreach (var dir in directories)
         {
             if (ct.IsCancellationRequested) break;
-            if (!Directory.Exists(dir) || IsExcluded(dir, exclusions)) continue;
+            if (!Directory.Exists(dir) || IsExcluded(dir, exclusions) ||
+                IsDirectoryLink(new DirectoryInfo(NormalizePath(dir)))) continue;
 
             var pending = new Stack<string>();
             pending.Push(dir);
@@ -77,7 +78,7 @@ public class DirectorySizeCalculator(ILogger<DirectorySizeCalculator> logger)
     }
 
     /// <summary>
-    ///     True for a symbolic link or junction to a directory. Borg archives such a link as a link entry.
+    ///     True for a symbolic link or junction to a directory, which Borg archives as a link entry.
     /// </summary>
     private static bool IsDirectoryLink(FileSystemInfo directory)
     {

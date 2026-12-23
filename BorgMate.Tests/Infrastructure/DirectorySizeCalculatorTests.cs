@@ -70,6 +70,40 @@ public class DirectorySizeCalculatorTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Calculate_SourceIsDirectoryLink_CountsNothingBehindIt(bool trailingSeparator)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var target = root.CreateSubdirectory("target").FullName;
+            File.WriteAllText(Path.Combine(target, "data.bin"), "1234");
+            var link = Path.Combine(root.FullName, "link");
+            CreateDirectoryLink(link, target);
+            try
+            {
+                var calculator = new DirectorySizeCalculator(
+                    Substitute.For<ILogger<DirectorySizeCalculator>>());
+                var source = trailingSeparator ? link + Path.DirectorySeparatorChar : link;
+
+                var (totalSize, fileCount) = calculator.Calculate([source], [], CancellationToken.None);
+
+                Assert.Equal(0, totalSize);
+                Assert.Equal(0, fileCount);
+            }
+            finally
+            {
+                Directory.Delete(link);
+            }
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
     /// <summary>Creates a junction on Windows, where a symbolic link needs a privilege, and a symbolic link elsewhere.</summary>
     private static void CreateDirectoryLink(string linkPath, string targetPath)
     {
