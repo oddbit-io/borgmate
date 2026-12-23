@@ -486,7 +486,8 @@ public class App : Application
                 ShowMainWindow();
         };
 
-        _trayIcon.IsVisible = true;
+        // Avalonia creates the native icon when the application's icon list receives it.
+        TrayIcon.SetIcons(this, [_trayIcon]);
     }
 
 #if DEBUG
