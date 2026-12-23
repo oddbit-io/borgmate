@@ -360,7 +360,7 @@ public abstract class BorgServiceBase : IBorgService
     }
 
     /// <summary>
-    ///     Borg 1 expands <c>{placeholders}</c> in archive name arguments. Doubled braces keep the name literal.
+    ///     Doubles the braces of an archive name to keep Borg 1 from expanding them as <c>{placeholders}</c>.
     /// </summary>
     protected static string LiteralArchiveName(string archiveName)
     {

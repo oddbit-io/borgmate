@@ -142,7 +142,7 @@ public partial class WslHelper
         if (string.IsNullOrWhiteSpace(windowsPath))
             return windowsPath;
 
-        // A drive path is recognized first: its folder and file names may contain '@'.
+        // The drive check comes first: folder and file names may contain '@'.
         var match = DriveLetterRegex().Match(windowsPath);
         if (match.Success)
         {

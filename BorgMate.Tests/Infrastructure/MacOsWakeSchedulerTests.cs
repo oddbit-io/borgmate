@@ -11,7 +11,7 @@ public class MacOsWakeSchedulerTests
     {
         var command = MacOsWakeScheduler.BuildInstallCommand("alice", ["#!/bin/sh"]);
 
-        // The user's temp folder is /tmp on Linux, so root's own mktemp template is excluded first.
+        // Removes root's own mktemp template, which shares the /tmp prefix with the user's temp folder on Linux.
         Assert.DoesNotContain(Path.GetTempPath().TrimEnd('/', '\\'), command.Replace(RootTempTemplate, ""));
         Assert.Contains($"t=$(/usr/bin/mktemp -d {RootTempTemplate})", command);
         Assert.Contains("/usr/sbin/visudo -c -q -f \"$t/sudoers\"", command);
