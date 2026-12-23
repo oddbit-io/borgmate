@@ -90,7 +90,7 @@ public static class ProcessRunner
     {
         // Process.Start reports a missing working directory with the same exception as a missing binary.
         if (psi.WorkingDirectory.Length > 0 && !Directory.Exists(psi.WorkingDirectory))
-            return new BorgResult(-1, "", $"Working directory '{psi.WorkingDirectory}' is missing.");
+            return BorgResult.FailedStart(ProcessStartError.WorkingDirectoryMissing, psi.WorkingDirectory);
 
         try
         {
@@ -142,7 +142,7 @@ public static class ProcessRunner
         }
         catch (Exception ex) when (ex is Win32Exception or FileNotFoundException)
         {
-            return new BorgResult(-1, "", $"Binary not found: '{fileName}'. Check application settings.");
+            return BorgResult.FailedStart(ProcessStartError.ProgramUnavailable, fileName);
         }
         catch (OperationCanceledException)
         {

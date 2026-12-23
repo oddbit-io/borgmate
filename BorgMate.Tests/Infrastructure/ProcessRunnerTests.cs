@@ -5,8 +5,6 @@ namespace BorgMate.Tests.Infrastructure;
 /// <summary>Runs real processes through a local bash.</summary>
 public class ProcessRunnerTests
 {
-    private const int FailedStartExitCode = -1;
-
     private static string RequireBash()
     {
         BashHarness.RequireBash();
@@ -112,20 +110,20 @@ public class ProcessRunnerTests
     {
         var result = await ProcessRunner.RunAsync("borgmate-test-missing-program", []);
 
-        Assert.Equal(FailedStartExitCode, result.ExitCode);
+        Assert.Equal(ProcessStartError.ProgramUnavailable, result.StartError);
+        Assert.False(result.Completed);
         Assert.False(result.WasCancelled);
     }
 
     [SkippableFact]
-    public async Task RunAsync_MissingWorkingDirectory_NamesTheDirectoryAndLeavesTheProgramOut()
+    public async Task RunAsync_MissingWorkingDirectory_ReturnsWorkingDirectoryError()
     {
         var bash = RequireBash();
         var missingDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
         var result = await ProcessRunner.RunAsync(bash, ["-c", "true"], null, missingDirectory, null);
 
-        Assert.Equal(FailedStartExitCode, result.ExitCode);
-        Assert.Contains(missingDirectory, result.StandardError);
-        Assert.DoesNotContain(bash, result.StandardError);
+        Assert.Equal(ProcessStartError.WorkingDirectoryMissing, result.StartError);
+        Assert.False(result.Completed);
     }
 }

@@ -1207,6 +1207,15 @@ Borg использует контрольные точки — повторны
 
 Проверьте путь к borg в настройках приложения.</value>
   </data>
+    <data name="Error.ProcessStart.PreparationFailed" xml:space="preserve">
+    <value>WSL не удалось подготовить запуск &#x27;{0}&#x27;.</value>
+  </data>
+    <data name="Error.ProcessStart.ProgramUnavailable" xml:space="preserve">
+    <value>Программа &#x27;{0}&#x27; отсутствует или недоступна для запуска.</value>
+  </data>
+    <data name="Error.ProcessStart.WorkingDirectoryMissing" xml:space="preserve">
+    <value>Рабочая папка &#x27;{0}&#x27; отсутствует.</value>
+  </data>
     <data name="Error.WslNotAvailable" xml:space="preserve">
     <value>WSL недоступен.
 

@@ -1207,6 +1207,15 @@ Install borg on the remote server, or set the &#x27;Borg Remote Path&#x27; in re
 
 Check application settings for the correct borg binary path.</value>
   </data>
+    <data name="Error.ProcessStart.PreparationFailed" xml:space="preserve">
+    <value>WSL failed to prepare the start of &#x27;{0}&#x27;.</value>
+  </data>
+    <data name="Error.ProcessStart.ProgramUnavailable" xml:space="preserve">
+    <value>Program &#x27;{0}&#x27; is missing or not executable.</value>
+  </data>
+    <data name="Error.ProcessStart.WorkingDirectoryMissing" xml:space="preserve">
+    <value>Working directory &#x27;{0}&#x27; is missing.</value>
+  </data>
     <data name="Error.WslNotAvailable" xml:space="preserve">
     <value>WSL is not available.
 

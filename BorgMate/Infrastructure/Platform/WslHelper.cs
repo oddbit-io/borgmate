@@ -20,6 +20,11 @@ public partial class WslHelper
 {
     private const string WslEnvVariable = "WSLENV";
 
+    // Exit codes of the wrapper script, outside the ranges of Borg (0-127) and of signals (128-192).
+    private const int MissingWorkingDirectoryExitCode = 201;
+    private const int UnavailableProgramExitCode = 202;
+    private const int FailedPreparationExitCode = 203;
+
     /// <summary>Marks every Linux process of one WSL command, including the ssh children borg starts.</summary>
     public const string JobIdVariable = "BORGMATE_JOB_ID";
 
@@ -158,17 +163,27 @@ public partial class WslHelper
     ///     only as positional parameters, so no value is ever parsed as shell syntax. <c>--exec</c> skips
     ///     the default shell of the distribution. Without a working directory the command starts in ~.
     ///     Environment variables travel separately through <see cref="ForwardEnvironment" />.
+    ///     <see cref="TranslateStartError" /> decodes the exit codes the script reserves for failures before
+    ///     the program starts, which bash itself reports with codes that Borg uses for warnings.
     /// </summary>
     public static List<string> WrapCommand(
         string binary, IReadOnlyList<string> arguments,
         string? workingDirectory = null,
         List<string>? preCommands = null)
     {
-        var script = new List<string> { workingDirectory is not null ? "cd -- \"$1\" && shift" : "cd ~" };
+        var script = new List<string>();
+        var preparation = new List<string>();
+        if (workingDirectory is not null)
+            script.Add($"{{ cd -- \"$1\" || exit {MissingWorkingDirectoryExitCode}; }} && shift");
+        else
+            preparation.Add("cd ~");
 
-        if (preCommands is { Count: > 0 })
-            script.AddRange(preCommands);
+        if (preCommands is not null)
+            preparation.AddRange(preCommands);
+        if (preparation.Count > 0)
+            script.Add($"{{ {string.Join(" && ", preparation)} || exit {FailedPreparationExitCode}; }}");
 
+        script.Add($"{{ command -v -- \"$1\" >/dev/null || exit {UnavailableProgramExitCode}; }}");
         script.Add("\"$@\"");
 
         var wslArguments = new List<string> { "--exec", "bash", "-c", string.Join(" && ", script), "bash" };
@@ -177,6 +192,22 @@ public partial class WslHelper
         wslArguments.Add(binary);
         wslArguments.AddRange(arguments);
         return wslArguments;
+    }
+
+    /// <summary>
+    ///     Turns an exit code reserved by the <see cref="WrapCommand" /> script into a typed start error.
+    /// </summary>
+    internal static BorgResult TranslateStartError(BorgResult result, string binary, string? workingDirectory)
+    {
+        return result.ExitCode switch
+        {
+            MissingWorkingDirectoryExitCode when workingDirectory is not null =>
+                BorgResult.FailedStart(ProcessStartError.WorkingDirectoryMissing, workingDirectory),
+            UnavailableProgramExitCode => BorgResult.FailedStart(ProcessStartError.ProgramUnavailable, binary),
+            FailedPreparationExitCode =>
+                BorgResult.FailedStart(ProcessStartError.PreparationFailed, binary, result.StandardError),
+            _ => result
+        };
     }
 
     /// <summary>

@@ -137,6 +137,7 @@ public abstract class BorgServiceBase : IBorgService
         ApplyDefaultEnvironment(environment);
 
         string? wslJobId = null;
+        string? wslCwd = null;
         if (WslHelper.IsRequired && fileName != WslCommand)
         {
             if (!await wsl.IsAvailableAsync(ct))
@@ -145,7 +146,7 @@ public abstract class BorgServiceBase : IBorgService
             wslJobId = WslHelper.NewJobId();
             environment[WslHelper.JobIdVariable] = wslJobId;
 
-            var wslCwd = workingDirectory is not null ? WslHelper.ToWslPath(workingDirectory) : null;
+            wslCwd = workingDirectory is not null ? WslHelper.ToWslPath(workingDirectory) : null;
             arguments = WslHelper.WrapCommand(fileName, arguments, wslCwd, wslPreCommands);
             fileName = WslCommand;
             environment = WslHelper.ForwardEnvironment(environment);
@@ -182,6 +183,8 @@ public abstract class BorgServiceBase : IBorgService
 
         var result = await ProcessRunner.RunAsync(fileName, arguments, environment, workingDirectory, onStderrLine, ct,
             stdoutCallback, onKill);
+        if (wslJobId is not null)
+            result = WslHelper.TranslateStartError(result, logFileName, wslCwd);
         LogResult(logFileName, logArguments, result);
         return result;
     }

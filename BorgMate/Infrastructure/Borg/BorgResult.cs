@@ -5,9 +5,13 @@ namespace BorgMate.Infrastructure.Borg;
 
 public record BorgResult(int ExitCode, string StandardOutput, string StandardError, bool WasCancelled = false)
 {
+    private const int FailedStartExitCode = -1;
     private const int MaxErrorMessageLines = 8;
     private const int FirstWarningExitCode = 100;
     private const int LastWarningExitCode = 127;
+
+    /// <summary>Set when the requested program never started.</summary>
+    public ProcessStartError? StartError { get; private init; }
 
     public bool Success => ExitCode == 0;
 
@@ -34,6 +38,16 @@ public record BorgResult(int ExitCode, string StandardOutput, string StandardErr
     public string DiagnosticOutput => ExitCode < 0 && string.IsNullOrWhiteSpace(StandardError)
         ? StandardOutput
         : StandardError;
+
+    /// <summary>Creates the result of a program that never started, with a localized message naming the subject.</summary>
+    /// <param name="subject">The working directory or the program the error is about.</param>
+    /// <param name="diagnostics">Output of the failed step, shown below the message.</param>
+    public static BorgResult FailedStart(ProcessStartError error, string subject, string diagnostics = "")
+    {
+        var message = string.Format(Strings.Get($"Error.ProcessStart.{error}"), subject);
+        var details = string.IsNullOrWhiteSpace(diagnostics) ? message : $"{message}\n{diagnostics}";
+        return new BorgResult(FailedStartExitCode, "", details) { StartError = error };
+    }
 
     private static string ExtractErrorMessage(string stderr)
     {

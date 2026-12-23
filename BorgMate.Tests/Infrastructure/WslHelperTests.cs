@@ -1,5 +1,7 @@
+using BorgMate.Infrastructure.Borg;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using SshRepositoryTransport = BorgMate.Infrastructure.Platform.SshRepositoryTransport;
 using WslHelper = BorgMate.Infrastructure.Platform.WslHelper;
 
 namespace BorgMate.Tests.Infrastructure;
@@ -127,7 +129,10 @@ public class WslHelperTests
     {
         var arguments = WslHelper.WrapCommand("borg", ["create", "/repo::archive", "/data"]);
 
-        Assert.Equal(["--exec", "bash", "-c", "cd ~ && \"$@\"", "bash", "borg", "create", "/repo::archive", "/data"],
+        Assert.Equal(
+            ["--exec", "bash", "-c",
+                "{ cd ~ || exit 203; } && { command -v -- \"$1\" >/dev/null || exit 202; } && \"$@\"",
+                "bash", "borg", "create", "/repo::archive", "/data"],
             arguments);
     }
 
@@ -137,9 +142,74 @@ public class WslHelperTests
         var arguments = WslHelper.WrapCommand("borg", ["extract"], "/mnt/c/a b", ["export X=1"]);
 
         Assert.Equal(
-            ["--exec", "bash", "-c", "cd -- \"$1\" && shift && export X=1 && \"$@\"", "bash", "/mnt/c/a b", "borg",
-                "extract"],
+            ["--exec", "bash", "-c",
+                "{ cd -- \"$1\" || exit 201; } && shift && { export X=1 || exit 203; } && " +
+                "{ command -v -- \"$1\" >/dev/null || exit 202; } && \"$@\"",
+                "bash", "/mnt/c/a b", "borg", "extract"],
             arguments);
+    }
+
+    [SkippableFact]
+    public async Task WrapCommand_MissingWorkingDirectory_IsReportedAsFailedStart()
+    {
+        BashHarness.RequireBash();
+        using var temp = new TempDirectory();
+        var missingDirectory = temp.Path + "/missing";
+
+        var result = await RunWrappedAsync("printf", missingDirectory);
+
+        Assert.Equal(ProcessStartError.WorkingDirectoryMissing, result.StartError);
+        Assert.False(result.Completed);
+    }
+
+    [SkippableTheory]
+    [InlineData("borgmate-test-missing-program")]
+    [InlineData("/borgmate-test/missing-program")]
+    public async Task WrapCommand_MissingProgram_IsReportedAsFailedStart(string program)
+    {
+        BashHarness.RequireBash();
+
+        var result = await RunWrappedAsync(program, null);
+
+        Assert.Equal(ProcessStartError.ProgramUnavailable, result.StartError);
+        Assert.False(result.Completed);
+    }
+
+    [SkippableFact]
+    public async Task WrapCommand_AskPassScriptCannotBeCreated_IsReportedAsFailedStart()
+    {
+        BashHarness.RequireBash();
+        using var temp = new TempDirectory();
+        var environment = new Dictionary<string, string> { ["TMPDIR"] = temp.Path + "/missing" };
+
+        var result = await RunWrappedAsync(
+            "printf", temp.Path, SshRepositoryTransport.BuildWslAskPassCommands(), environment);
+
+        Assert.Equal(ProcessStartError.PreparationFailed, result.StartError);
+        Assert.False(result.Completed);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(100)]
+    [InlineData(127)]
+    public void TranslateStartError_BorgExitCode_KeepsTheResult(int exitCode)
+    {
+        var result = new BorgResult(exitCode, "out", "err");
+
+        Assert.Same(result, WslHelper.TranslateStartError(result, "borg", "/mnt/c/data"));
+    }
+
+    private static async Task<BorgResult> RunWrappedAsync(
+        string program,
+        string? workingDirectory,
+        List<string>? preCommands = null,
+        IReadOnlyDictionary<string, string>? environment = null)
+    {
+        var run = await BashHarness.RunWslArgumentsAsync(
+            WslHelper.WrapCommand(program, [], workingDirectory, preCommands), environment);
+        return WslHelper.TranslateStartError(new BorgResult(run.ExitCode, run.Stdout, ""), program, workingDirectory);
     }
 
     [SkippableFact]
