@@ -299,7 +299,7 @@ public partial class RepositoriesPageViewModel : ViewModelBase
         }
 
         if (newRepo.LoadedArchives is { } archives)
-            Archives.ReplaceWith(SortArchives(archives));
+            ShowArchives(archives);
         else if (IsActive && !newRepo.IsBusy && !newRepo.HasError && _settings.AutoLoadArchives)
             ListArchivesCommand.ExecuteAsync(null);
 
@@ -754,7 +754,7 @@ public partial class RepositoriesPageViewModel : ViewModelBase
                 var archives = result.AsT0.Archives.ToList();
                 repo.LoadedArchives = archives;
                 if (SelectedRepository == repo)
-                    Archives.ReplaceWith(SortArchives(archives));
+                    ShowArchives(archives);
             }
             else if (SelectedRepository == repo && result.AsT1 is not OperationError.Cancelled)
             {
@@ -804,7 +804,7 @@ public partial class RepositoriesPageViewModel : ViewModelBase
     private void ApplySort()
     {
         var selected = SelectedArchive;
-        Archives.ReplaceWith(SortArchives(Archives));
+        ShowArchives(Archives);
         SelectedArchive = selected;
 
         var arrow = _sortAscending ? " ▲" : " ▼";
@@ -812,7 +812,8 @@ public partial class RepositoriesPageViewModel : ViewModelBase
         DateSortIndicator = _sortField == SortField.Date ? arrow : "";
     }
 
-    private List<BorgArchive> SortArchives(IEnumerable<BorgArchive> archives)
+    /// <summary>Fills the visible list in the active sort order.</summary>
+    private void ShowArchives(IEnumerable<BorgArchive> archives)
     {
         var sorted = _sortField == SortField.Name
             ? _sortAscending
@@ -822,7 +823,7 @@ public partial class RepositoriesPageViewModel : ViewModelBase
                 ? archives.OrderBy(a => a.Date)
                 : archives.OrderByDescending(a => a.Date);
 
-        return sorted.ToList();
+        Archives.ReplaceWith(sorted.ToList());
     }
 
     // === Archive detail ===
