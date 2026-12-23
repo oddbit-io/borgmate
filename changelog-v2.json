@@ -1,5 +1,21 @@
 [
   {
+    "version": "1.3.2",
+    "date": "2026-12-24",
+    "changes": {
+      "fixes": [
+        "Report an operation as failed on Windows when the restore folder or Borg is missing in WSL.",
+        "Report an operation as failed on Windows when WSL cannot prepare the passphrase of the SSH key.",
+        "Name the missing folder when a restore cannot start.",
+        "Use the archive name prefix of Borg 1 repositories exactly as entered: placeholders such as {hostname} stay plain text.",
+        "Compare Borg 1 archives with braces in their names.",
+        "Back up Windows files and folders with @ in their paths.",
+        "Count a folder link as a link in the backup size estimate.",
+        "Show archives in the selected sort order as soon as they load."
+      ]
+    }
+  },
+  {
     "version": "1.3.1",
     "date": "2026-11-12",
     "changes": {
